@@ -1,46 +1,83 @@
 # Parameter-Efficient Math Reasoning Fine-Tuning
 
-## Overview
-This repository provides a parameter-efficient supervised fine-tuning (SFT) pipeline designed to teach base causal language models structured mathematical reasoning using QLoRA. It supports bitsandbytes 4-bit quantization, Hugging Face SFTTrainer sequence packing, custom TensorBoard logging, and periodic validation checkpoint evaluation to track alignment accuracy.
+[![CI](https://github.com/arman1o1/parameter-efficient-math-reasoning-fine-tuning/actions/workflows/ci.yml/badge.svg)](https://github.com/arman1o1/parameter-efficient-math-reasoning-fine-tuning/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](pyproject.toml)
+
+A parameter-efficient supervised fine-tuning (SFT) pipeline for teaching base causal language models structured mathematical reasoning with QLoRA, BitsAndBytes 4-bit quantization, TRL `SFTTrainer`, periodic validation accuracy callbacks, and standalone LoRA weight merging.
 
 ## Project Structure
-* `utils.py`: Setup utilities for base model/tokenizer loading, dataset standardization, and mathematical answer extraction.
-* `train.py`: Main SFT/QLoRA training loop with training configuration and Custom MathEvalCallback.
-* `evaluate.py`: Evaluation script to run batch inference on base/adapter models, parsing mathematical values and saving results.
-* `merge_peft.py`: Merge script to combine PEFT adapter weights with base model weight tensors to export a standalone model.
-* `run_train.ps1`: PowerShell script to run CPU debugging runs and standard GPU production configurations.
-* `requirements.txt`: Package dependencies.
-* `course-project-ideas.md`: Course syllabus and project ideas reference.
 
-## Setup and Installation
-To set up the environment and install dependencies, run:
-```bash
-# Create a virtual environment
-python -m venv .venv
-source .venv/bin/activate # On Windows use: .venv\Scripts\activate
-
-# Install required packages
-pip install -r requirements.txt
+```text
+parameter-efficient-math-reasoning-fine-tuning/
+├── .github/workflows/ci.yml             # Ruff lint/format + pytest matrix (Python 3.10-3.12)
+├── src/math_reasoning_sft/
+│   ├── __init__.py                      # Public package exports
+│   ├── answers.py                       # Numerical answer extraction (####, \boxed{}, fallback) & matching
+│   ├── data.py                          # JSONL/GSM8K loading, schema normalization & chat-template fallback
+│   ├── modeling.py                      # Base model & tokenizer setup (CPU/CUDA/4-bit NF4)
+│   ├── train.py                         # SFT/QLoRA training CLI and MathEvalCallback
+│   ├── evaluate.py                      # Evaluation CLI, scoring, and JSON result reporting
+│   └── merge_peft.py                    # Standalone LoRA adapter merge CLI
+├── tests/                               # CPU-only unit and CLI smoke tests
+├── run_train.ps1                        # Windows PowerShell launcher for CPU debug & GPU production
+├── LICENSE                              # MIT License
+└── pyproject.toml                       # Package metadata, optional extras, and CLI entrypoints
 ```
 
-## Running the Application
-To run the training pipeline, configure the PowerShell script.
+## Installation
 
-### CPU Debugging Mode
-For testing and pipeline verification on CPU with a tiny model (`Qwen/Qwen2.5-0.5B`):
+The core answer parser, schema normalizer, and prompt formatting utilities have zero external runtime dependencies.
+
+```bash
+# Core package + dev/test tools (CPU-only)
+pip install -e ".[dev]"
+
+# Full training, evaluation, and merging stack
+pip install -e ".[train]"
+```
+
+## Usage
+
+### Train (CLI or PowerShell)
+
+```bash
+# CPU debug run on GSM8K
+math-sft-train --model-name Qwen/Qwen2.5-0.5B --output-dir ./results_cpu --max-steps 5 --batch-size 1 --grad-accum 1 --use-cpu
+
+# GPU 4-bit QLoRA run
+math-sft-train --model-name Qwen/Qwen2.5-7B --output-dir ./results_gpu --epochs 3 --batch-size 2 --grad-accum 8 --load-in-4bit
+```
+
+Or use the Windows PowerShell wrapper (pass `-DatasetPath` optionally to override default GSM8K):
+
 ```powershell
 .\run_train.ps1 -Mode cpu-debug
+.\run_train.ps1 -Mode gpu-production -DatasetPath .\data\curated_sft.jsonl
 ```
 
-### GPU Production Mode
-For 4-bit quantized QLoRA mathematical reasoning SFT fine-tuning with a 7B model (`Qwen/Qwen2.5-7B`) on GPU:
-```powershell
-.\run_train.ps1 -Mode gpu-production
-```
+### Evaluate
 
-## Testing and Evaluation
-To evaluate a trained adapter model and measure its final math reasoning accuracy on the validation subset, run:
+By default, evaluation loads the GSM8K `test` split (or your local `--dataset-path` JSONL) and writes detailed predictions and summary metrics to `evaluation_results.json`:
+
 ```bash
-python evaluate.py --model_name "Qwen/Qwen2.5-0.5B" --adapter_path "./results_cpu" --dataset_path "../constitutional-data-flywheel-sft-curation/output/curated_sft.jsonl" --use_cpu
+math-sft-eval --model-name Qwen/Qwen2.5-0.5B --adapter-path ./results_cpu --limit 50 --use-cpu
 ```
-This prints the total validation accuracy score and writes detailed prediction lists (showing ground truth vs generated answers) to `evaluation_results.json`.
+
+### Merge LoRA Adapter into Base Weights
+
+```bash
+math-sft-merge --base-model Qwen/Qwen2.5-7B --adapter-path ./results_gpu --output-path ./results_gpu_merged
+```
+
+## Development & Testing
+
+```bash
+ruff check src tests
+ruff format --check src tests
+pytest -v
+```
+
+## License
+
+MIT License. See [LICENSE](LICENSE) for details.

@@ -4,12 +4,18 @@ venv/
 env/
 ENV/
 
-# Python bytecode and caches
+# Python bytecode, build, and tool caches
 __pycache__/
-*.pyc
-*.pyo
-*.pyd
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
 .pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
 .ipynb_checkpoints/
 
 # Environment files containing keys/secrets
@@ -24,6 +30,7 @@ __pycache__/
 
 # Application and training artifacts
 *.db
+results/
 results_cpu/
 results_gpu/
 results_gpu_merged/
