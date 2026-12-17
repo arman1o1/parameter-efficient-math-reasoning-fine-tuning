@@ -1,0 +1,70 @@
+[build-system]
+requires = ["setuptools>=69.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "math-reasoning-sft"
+version = "0.2.0"
+description = "Parameter-efficient supervised fine-tuning (SFT/QLoRA) pipeline for mathematical reasoning."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+authors = [
+    { name = "arman1o1" },
+]
+keywords = ["qlora", "sft", "peft", "math-reasoning", "gsm8k", "llm", "trl"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = []
+
+[project.optional-dependencies]
+train = [
+    "accelerate>=1.0.0",
+    "bitsandbytes>=0.44.0",
+    "datasets>=3.0.0",
+    "peft>=0.13.0",
+    "tensorboard>=2.17.0",
+    "torch>=2.3.0",
+    "tqdm>=4.66.0",
+    "transformers>=4.46.0",
+    "trl>=0.14.0",
+]
+dev = [
+    "pytest>=8.0.0",
+    "ruff>=0.8.0",
+]
+
+[project.scripts]
+math-sft-train = "math_reasoning_sft.train:main"
+math-sft-eval = "math_reasoning_sft.evaluate:main"
+math-sft-merge = "math_reasoning_sft.merge_peft:main"
+
+[project.urls]
+Homepage = "https://github.com/arman1o1/parameter-efficient-math-reasoning-fine-tuning"
+Repository = "https://github.com/arman1o1/parameter-efficient-math-reasoning-fine-tuning"
+Issues = "https://github.com/arman1o1/parameter-efficient-math-reasoning-fine-tuning/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+target-version = "py310"
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+ignore = ["E501"]
